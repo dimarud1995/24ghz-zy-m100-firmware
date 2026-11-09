@@ -1,0 +1,10 @@
+backup/*.bin
+backup/*.hex
+!backup/.gitkeep
+.DS_Store
+build/
+*.o
+*.elf
+*.map
+__pycache__/
+.venv/
