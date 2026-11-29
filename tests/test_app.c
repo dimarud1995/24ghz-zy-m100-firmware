@@ -89,7 +89,7 @@ static void boot_paired(void)
     radar_ack(RADAR_CMD_SET_SENS, 0);     radar_ack(RADAR_CMD_EXIT_CONFIG, 0);
     const uint8_t paired = TUYA_NET_PAIRED;
     module_send(1, TUYA_CMD_NET_STATUS, &paired, 1);
-    radar_frame(0x01, 0, 0);
+    radar_frame(0x00, 0, 0);
     run_ms(REPORT_DELAY_AFTER_PAIR_MS + 20);
     fake_clear_tx();
 }
@@ -123,7 +123,7 @@ static void test_report_waits_after_pairing(void)
     app_init(&A, T);
     const uint8_t st = TUYA_NET_PAIRED;
     module_send(1, TUYA_CMD_NET_STATUS, &st, 1);
-    radar_frame(0x01, 0, 0);
+    radar_frame(0x00, 0, 0);
     fake_clear_tx();
     run_ms(REPORT_DELAY_AFTER_PAIR_MS - 100);
     outf_t o[8];
@@ -148,7 +148,7 @@ static void test_unpaired_is_silent(void)
     const uint8_t st = TUYA_NET_UNPAIRED;
     module_send(1, TUYA_CMD_NET_STATUS, &st, 1);
     fake_clear_tx();
-    for (int i = 0; i < 300; i++) { radar_frame(0x02, 100 + i, 0); run_ms(100); }
+    for (int i = 0; i < 300; i++) { radar_frame(0x01, 100 + i, 0); run_ms(100); }
     outf_t o[8];
     CHECK_EQ(count_cmd(o, tuya_out(o, 8), TUYA_CMD_DP_REPORT_ACT), 0);
 }
@@ -157,12 +157,12 @@ static void test_unpaired_is_silent(void)
 static void test_steady_stream_is_quiet(void)
 {
     boot_paired();
-    radar_frame(0x03, 0, 180);
+    radar_frame(0x02, 0, 180);
     run_ms(100);
     fake_clear_tx();
     /* 10 minutes of a person sitting still with ±10 cm distance jitter */
     for (int i = 0; i < 6000; i++) {
-        radar_frame(0x03, 0, (uint16_t)(180 + (i * 7) % 21 - 10));
+        radar_frame(0x02, 0, (uint16_t)(180 + (i * 7) % 21 - 10));
         run_ms(100);
     }
     outf_t o[64];
@@ -174,7 +174,7 @@ static void test_steady_stream_is_quiet(void)
 static void test_presence_edges_immediate(void)
 {
     boot_paired();
-    radar_frame(0x02, 250, 0);              /* someone walks in */
+    radar_frame(0x01, 250, 0);              /* someone walks in */
     app_poll(&A, T);
     outf_t o[8];
     int n = tuya_out(o, 8);
@@ -185,7 +185,7 @@ static void test_presence_edges_immediate(void)
 
     fake_clear_tx();
     run_ms(1000);
-    radar_frame(0x01, 0, 0);                /* radar's own no-one timer expired */
+    radar_frame(0x00, 0, 0);                /* radar's own no-one timer expired */
     app_poll(&A, T);
     n = tuya_out(o, 8);
     CHECK_EQ(find_dp(o, n, TUYA_CMD_DP_REPORT_ACT, DP_PRESENCE, &v, 0), 1); CHECK_EQ(v, 0);
@@ -287,7 +287,7 @@ static void test_assume_paired_after_mcu_reset(void)
     fake_hal_reset();
     T = 0;
     app_init(&A, T);
-    radar_frame(0x03, 0, 200);
+    radar_frame(0x02, 0, 200);
     run_ms(REPORT_ASSUME_PAIRED_AFTER_MS + 100);
     outf_t o[8];
     CHECK(count_cmd(o, tuya_out(o, 8), TUYA_CMD_DP_REPORT_ACT) >= 1);

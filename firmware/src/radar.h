@@ -5,10 +5,11 @@
 #include <stdint.h>
 
 enum {
-    RADAR_STATE_NONE   = 0x01,
-    RADAR_STATE_MOVING = 0x02,
-    RADAR_STATE_STATIC = 0x03,
-    RADAR_STATE_BOTH   = 0x04,
+    /* Byte 2 of the target payload. Confirmed from the stock dump (0x08003FBC..): 0 = none. */
+    RADAR_STATE_NONE   = 0x00,
+    RADAR_STATE_MOVING = 0x01,
+    RADAR_STATE_STATIC = 0x02,
+    RADAR_STATE_BOTH   = 0x03,
 };
 
 enum {

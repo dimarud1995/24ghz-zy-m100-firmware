@@ -25,7 +25,7 @@ static radar_event_t finish(radar_parser_t *p)
         /* type(1) AA target(7+) 55 00 */
         if (n < 11 || (d[0] != 0x01 && d[0] != 0x02) || d[1] != 0xAA || d[n - 2] != 0x55 || d[n - 1] != 0x00)
             return RADAR_EV_NONE;
-        if (d[2] < RADAR_STATE_NONE || d[2] > RADAR_STATE_BOTH)
+        if (d[2] > RADAR_STATE_BOTH)
             return RADAR_EV_NONE;
         p->target.state         = d[2];
         p->target.move_cm       = rd16(&d[3]);
