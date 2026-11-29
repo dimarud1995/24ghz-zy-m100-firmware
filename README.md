@@ -175,7 +175,7 @@ DP **types** (bool / value / enum) and the exact value scaling sent by stock fir
 |---|---|
 | presence (112), state (105) | Immediately on change, never delayed |
 | distance (109) | Only if changed ≥ 0.3 m **and** ≥ 5 s since last send; send 0 once when target leaves |
-| illuminance (104) | Only if changed ≥ max(5 lx, 20 %) **and** ≥ 60 s since last send |
+| illuminance (104) | Only if changed ≥ max(5 lx, 20 %) **and** ≥ 10 s since last send |
 | settings (106, 107, 110, 111) | Only after a change / on 0x28 request |
 | full-state refresh | All DPs every 10 min (keeps HA state correct after Z2M restarts) |
 

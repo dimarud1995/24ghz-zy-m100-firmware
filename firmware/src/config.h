@@ -43,7 +43,7 @@
 #define FILTER_DISTANCE_MIN_INTERVAL_MS 5000u
 #define FILTER_ILLUM_MIN_DELTA_LX       5u
 #define FILTER_ILLUM_MIN_DELTA_PCT      20u
-#define FILTER_ILLUM_MIN_INTERVAL_MS    60000u
+#define FILTER_ILLUM_MIN_INTERVAL_MS    10000u
 #define FILTER_FULL_REFRESH_MS          600000u
 /* move<->presence flips while someone sits still. 0 = report immediately (spec). Never applies
  * to transitions from/to "none". */

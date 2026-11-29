@@ -54,9 +54,9 @@ static void test_illuminance(void)
 {
     filter_t f; filter_init(&f);
     step(&f, V(0, 0, 0, 100), 0);
-    CHECK_EQ(step(&f, V(0, 0, 0, 150), 30000), 0);           /* < 60 s */
-    CHECK_EQ(step(&f, V(0, 0, 0, 115), 61000), 0);           /* +15 < 20 % of 100 */
-    CHECK_EQ(step(&f, V(0, 0, 0, 121), 61000), REP_ILLUM);
+    CHECK_EQ(step(&f, V(0, 0, 0, 150), 5000), 0);            /* < 10 s */
+    CHECK_EQ(step(&f, V(0, 0, 0, 115), 11000), 0);           /* +15 < 20 % of 100 */
+    CHECK_EQ(step(&f, V(0, 0, 0, 121), 11000), REP_ILLUM);
     CHECK_EQ(step(&f, V(0, 0, 0, 3), 200000), REP_ILLUM);    /* big drop */
     CHECK_EQ(step(&f, V(0, 0, 0, 7), 300000), 0);            /* +4 < 5 lx floor */
 }
