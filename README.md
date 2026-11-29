@@ -6,10 +6,10 @@ Self-contained project brief and working plan for this repository.
 sensor so it stops flooding the Zigbee network with ~1 report/s, while the device stays 100 % compatible with
 the **stock Zigbee2MQTT converter** (no external converter, no Home Assistant changes).
 
-Status (2026-11-29): RP2040 probe works, chip unprotected (SPC 0xA5), stock flash backed up in
-`backup/`. U1, U3, U5, U6, U9 answered from the stock dump (PID `ijxvkhd0` v1.1.24, 0x0B byte 0x58,
-radar = USART0 PA9/PA10, Tuya = USART1 PA2/PA3, light ADC PA5). Firmware: 166 host checks pass,
-5.8 KB flash / 1.2 KB RAM. **Nothing flashed yet.**
+Status (2026-11-29): **custom firmware running on the device**, paired in Z2M. Stock flash backed up in
+`backup/` (`make restore` reverts). U1–U6, U9 answered from the stock dump (PID `ijxvkhd0` v1.1.24,
+radar USART0 256000, Tuya USART1 115200, light ADC PA5, stock state/distance/lux/sensitivity logic).
+301 host checks pass, 6.2 KB flash / 1.3 KB RAM.
 
 ---
 
