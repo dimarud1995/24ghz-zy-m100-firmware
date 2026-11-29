@@ -86,7 +86,8 @@ static void boot_paired(void)
     app_init(&A, T);
     run_ms(RADAR_BOOT_DELAY_MS + 20);
     radar_ack(RADAR_CMD_ENTER_CONFIG, 0); radar_ack(RADAR_CMD_SET_PARAMS, 0);
-    radar_ack(RADAR_CMD_SET_SENS, 0);     radar_ack(RADAR_CMD_EXIT_CONFIG, 0);
+    for (uint8_t g = 1; g <= settings_range_to_gate(DEFAULT_MAX_RANGE_CM); g++) radar_ack(RADAR_CMD_SET_SENS, 0);
+    radar_ack(RADAR_CMD_EXIT_CONFIG, 0);
     const uint8_t paired = TUYA_NET_PAIRED;
     module_send(1, TUYA_CMD_NET_STATUS, &paired, 1);
     radar_frame(0x00, 0, 0);
@@ -220,7 +221,7 @@ static void test_set_max_range(void)
     int32_t v;
     CHECK_EQ(find_dp(o, no, TUYA_CMD_DP_REPORT, DP_MAX_RANGE, &v, 0), 1); CHECK_EQ(v, 250);
 
-    /* radar session: enter → params(gate 3) → sens → exit, each after its ACK */
+    /* radar session: enter → params(gate 3) → sens gate 1, 2, 3 → exit, each after its ACK */
     app_poll(&A, T);
     uint8_t want[32];
     uint16_t wl = radar_build_enter_config(want);
@@ -233,12 +234,14 @@ static void test_set_max_range(void)
 
     fake_clear_tx();
     radar_ack(RADAR_CMD_SET_PARAMS, 0);
-    wl = radar_build_sensitivity(want, 0xFFFF, settings_motion_to_radar(DEFAULT_MOTION_SENS),
-                                 settings_presence_to_radar(DEFAULT_PRESENCE_SENS));
+    for (uint16_t g = 1; g <= 3; g++) {
+        wl = radar_build_sensitivity(want, g, DEFAULT_MOTION_SENS * 10, DEFAULT_PRESENCE_SENS * 10);
+        CHECK_EQ(fh.radar_tx_len, wl); CHECK_MEM(fh.radar_tx, want, wl);
+        fake_clear_tx();
+        radar_ack(RADAR_CMD_SET_SENS, 0);
+    }
+    wl = radar_build_exit_config(want);
     CHECK_EQ(fh.radar_tx_len, wl); CHECK_MEM(fh.radar_tx, want, wl);
-
-    fake_clear_tx();
-    radar_ack(RADAR_CMD_SET_SENS, 0);
     radar_ack(RADAR_CMD_EXIT_CONFIG, 0);
     CHECK_EQ(A.cfg_step, CFG_IDLE);
     CHECK_EQ(A.cfg_sessions_ok, 2);         /* boot + this one */

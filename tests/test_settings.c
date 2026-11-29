@@ -12,6 +12,15 @@ static void test_gate_mapping(void)
     CHECK_EQ(settings_range_to_gate(0), 2);
 }
 
+static void test_sensitivity_stock(void)
+{
+    /* stock 0x08004350: radar value = HA value * 10 */
+    CHECK_EQ(settings_motion_to_radar(1), 10);
+    CHECK_EQ(settings_motion_to_radar(7), 70);
+    CHECK_EQ(settings_presence_to_radar(10), 100);
+    CHECK_EQ(settings_presence_to_radar(42), 100);   /* clamped */
+}
+
 static void test_blob_roundtrip(void)
 {
     settings_t a, b;
@@ -41,6 +50,7 @@ static void test_clamp(void)
 void test_settings(void)
 {
     RUN(test_gate_mapping);
+    RUN(test_sensitivity_stock);
     RUN(test_blob_roundtrip);
     RUN(test_clamp);
 }

@@ -94,7 +94,7 @@ static void cfg_send(app_t *a, uint32_t now)
         n = radar_build_params(f, g, g, s->presence_timeout_s); a->cfg_wait_cmd = RADAR_CMD_SET_PARAMS; break;
     }
     case CFG_SENS:
-        n = radar_build_sensitivity(f, 0xFFFF, settings_motion_to_radar(s->motion_sens),
+        n = radar_build_sensitivity(f, a->cfg_gate, settings_motion_to_radar(s->motion_sens),
                                     settings_presence_to_radar(s->presence_sens));
         a->cfg_wait_cmd = RADAR_CMD_SET_SENS; break;
     case CFG_EXIT:
@@ -134,7 +134,13 @@ static void cfg_on_ack(app_t *a, uint16_t cmd, uint16_t status, uint32_t now)
     if (status != 0) { cfg_fail_step(a, now); return; }
     a->cfg_tries = 0;
     if (a->cfg_step == CFG_EXIT) { cfg_finish(a, now); return; }
+    if (a->cfg_step == CFG_SENS && a->cfg_gate < settings_range_to_gate(a->settings.max_range_cm)) {
+        a->cfg_gate++;                 /* stock: one 0x0064 per gate, 1..max_gate */
+        cfg_send(a, now);
+        return;
+    }
     a->cfg_step++;
+    if (a->cfg_step == CFG_SENS) a->cfg_gate = 1;
     cfg_send(a, now);
 }
 

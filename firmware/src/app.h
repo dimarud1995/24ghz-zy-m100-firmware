@@ -42,6 +42,7 @@ typedef struct {
     /* radar config session */
     uint8_t        cfg_step;      /* cfg_step_t */
     uint8_t        cfg_tries;
+    uint8_t        cfg_gate;      /* CFG_SENS: gate being written, 1..max_gate */
     uint16_t       cfg_wait_cmd;
     uint32_t       cfg_sent_at;
     bool           cfg_dirty;

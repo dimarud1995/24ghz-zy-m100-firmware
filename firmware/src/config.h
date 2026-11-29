@@ -73,10 +73,9 @@
 #define RADAR_BOOT_DELAY_MS             1000u    /* before first config session */
 #define RADAR_SILENCE_MS                5000u    /* no frame → kick radar out of config mode */
 
-/* HA sensitivity 1..10 → radar gate energy threshold 1..100 (U4). Lower threshold = more
- * sensitive (LD2410 family); index 0 = HA 1. Derive the real table from the Tap B capture. */
-#define SENS_MOTION_MAP     { 95, 85, 75, 65, 55, 45, 35, 25, 20, 15 }
-#define SENS_PRESENCE_MAP   { 95, 85, 75, 65, 55, 45, 35, 30, 25, 20 }
+/* HA sensitivity 1..10 → radar value = v * 10, written to gates 1..max_gate one by one
+ * (cmd 0x0064), same value for motion and still. From the stock dump 0x08004350 / 0x080042B4. */
+#define SENS_RADAR_SCALE    10u
 
 /* ---------------- Illuminance (U6) ---------------- */
 #define ILLUM_SAMPLE_MS                 1000u

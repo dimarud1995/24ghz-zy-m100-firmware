@@ -9,7 +9,7 @@ the **stock Zigbee2MQTT converter** (no external converter, no Home Assistant ch
 Status (2026-11-29): RP2040 probe works, chip unprotected (SPC 0xA5), stock flash backed up in
 `backup/`. U1, U3, U5, U6, U9 answered from the stock dump (PID `ijxvkhd0` v1.1.24, 0x0B byte 0x58,
 radar = USART0 PA9/PA10, Tuya = USART1 PA2/PA3, light ADC PA5). Firmware: 166 host checks pass,
-5.8 KB flash / 1.2 KB RAM. Open: U4 sensitivity map. **Nothing flashed yet.**
+5.8 KB flash / 1.2 KB RAM. **Nothing flashed yet.**
 
 ---
 
@@ -193,7 +193,7 @@ DP **types** (bool / value / enum) and the exact value scaling sent by stock fir
 | U1 | 🟢 Stock PID + version (0x01 reply) | Dump: `{"p":"ijxvkhd0","v":"1.1.24"}`, 0x0B byte 0x58 |
 | U2 | 🟢 Tap A baud (9600 or 115200) | Dump: USART1 = 115200 (0x08002630), radar 256000 |
 | U3 | 🟠 DP types and exact scaling of every DP | Types from dump table 0x08005ED0 (presence/state enum); scaling still by capture |
-| U4 | HA sensitivity 1–10 → radar 1–100 mapping, range → gates | Tap B capture while changing settings in HA |
+| U4 | 🟢 HA sensitivity 1–10 → radar 1–100 mapping, range → gates | Dump: radar = v × 10, cmd 0x0064 per gate 1..max_gate (0x08004350, 0x080042B4) |
 | U5 | 🟢 Which U3 legs connect to ZT3L TX/RX and radar O_T2/RX/O_T1 | Dump: radar USART0 PA9/PA10, Tuya USART1 PA2/PA3 (AF1) |
 | U6 | 🟢 Light sensor part + U3 ADC pin | Dump: PA5 = ADC_IN5, lx = (4095 − raw) × 660 / 1024 (0x08002994) |
 | U7 | Any button / LED on GD32 pins | Board inspection + continuity |

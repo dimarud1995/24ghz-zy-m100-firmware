@@ -6,8 +6,6 @@
 #define BLOB_MAGIC2 'M'
 #define BLOB_VERSION 1
 
-static const uint8_t motion_map[10]   = SENS_MOTION_MAP;
-static const uint8_t presence_map[10] = SENS_PRESENCE_MAP;
 
 static uint32_t clampu(uint32_t v, uint32_t lo, uint32_t hi) { return v < lo ? lo : v > hi ? hi : v; }
 
@@ -87,5 +85,5 @@ uint8_t settings_range_to_gate(uint16_t cm)
     return (uint8_t)clampu(g, RADAR_GATE_MIN, RADAR_GATE_MAX);
 }
 
-uint8_t settings_motion_to_radar(uint8_t ha)   { return motion_map[clampu(ha, 1, 10) - 1]; }
-uint8_t settings_presence_to_radar(uint8_t ha) { return presence_map[clampu(ha, 1, 10) - 1]; }
+uint8_t settings_motion_to_radar(uint8_t ha)   { return (uint8_t)(clampu(ha, 1, 10) * SENS_RADAR_SCALE); }
+uint8_t settings_presence_to_radar(uint8_t ha) { return (uint8_t)(clampu(ha, 1, 10) * SENS_RADAR_SCALE); }
