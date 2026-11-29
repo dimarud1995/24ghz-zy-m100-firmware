@@ -219,6 +219,12 @@ int main(void)
     RCU_APB2EN |= RCU_APB2EN_USART0EN;
     RCU_APB1EN |= RCU_APB1EN_USART1EN;
 
+    /* Same order as stock: wait 100 ms, then drive PA7 high (see board.h). */
+    while (ms_ticks < AUX_EN_DELAY_MS) watchdog_kick();
+    GPIO_BOP(AUX_EN_PORT) = 1u << AUX_EN_PIN;                       /* level first, no glitch */
+    GPIO_OMODE(AUX_EN_PORT) &= ~(1u << AUX_EN_PIN);                 /* push-pull */
+    GPIO_CTL(AUX_EN_PORT) = (GPIO_CTL(AUX_EN_PORT) & ~(3u << (AUX_EN_PIN * 2))) | (1u << (AUX_EN_PIN * 2));
+
     gpio_af(TUYA_TX_PORT, TUYA_TX_PIN, TUYA_AF, false);
     gpio_af(TUYA_RX_PORT, TUYA_RX_PIN, TUYA_AF, true);
     gpio_af(RADAR_TX_PORT, RADAR_TX_PIN, RADAR_AF, false);

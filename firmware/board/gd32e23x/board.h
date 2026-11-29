@@ -40,6 +40,12 @@
 #define ILLUM_ADC_CHANNEL   5u
 #define ILLUM_OVERSAMPLE    8u
 
+/* PA7: stock sets it push-pull output HIGH ~100 ms after boot and never clears it
+ * (only GPIOA_BOP write in the dump, 0x080024A6). Likely radar power/enable; mirror it. */
+#define AUX_EN_PORT         GPIOA_BASE
+#define AUX_EN_PIN          7
+#define AUX_EN_DELAY_MS     100u
+
 /* Settings page: last 1 KB page of the 64 KB flash (linker keeps it out of .text). */
 #define SETTINGS_PAGE_ADDR  0x0800FC00u
 

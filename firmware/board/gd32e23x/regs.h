@@ -66,6 +66,7 @@
 #define GPIO_OMODE(b)   REG32((b) + 0x04)
 #define GPIO_OSPD(b)    REG32((b) + 0x08)
 #define GPIO_PUD(b)     REG32((b) + 0x0C)     /* 2 bits/pin: 0 none, 1 up, 2 down */
+#define GPIO_BOP(b)     REG32((b) + 0x18)     /* write 1 to bit n: set pin n */
 #define GPIO_AFSEL0(b)  REG32((b) + 0x20)     /* pins 0..7, 4 bits each */
 #define GPIO_AFSEL1(b)  REG32((b) + 0x24)     /* pins 8..15 */
 
