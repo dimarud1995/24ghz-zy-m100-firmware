@@ -1,6 +1,7 @@
-backup/*.bin
-backup/*.hex
-!backup/.gitkeep
+# Stock dumps ARE tracked (repo is private; never make it public: Tuya proprietary code).
+# Only scratch/failed reads stay out.
+backup/.verify_*
+backup/*.suspect
 .DS_Store
 build/
 *.o

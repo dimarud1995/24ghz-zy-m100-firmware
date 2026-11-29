@@ -12,7 +12,7 @@ Custom firmware for the main MCU (GD32E230F8, U3) of the Tuya ZY-M100-24G mmWave
 
 ## Layout
 - `firmware/src` portable core · `firmware/board/gd32e23x` hardware layer · `tests/` host tests · `tools/probe` flasher
-- `captures/` phase 1 logs · `backup/` stock flash dumps (git-ignored) · `docs/` datasheets
+- `captures/` phase 1 logs · `backup/` stock flash dumps (tracked; repo must stay private) · `docs/` datasheets
 
 ## Current status
 See README "Status" line and §5 (unknowns U1–U9). Code: `make test` (host), `make fw` (target). Next: `make probe-info` + `make backup` when the RP2040 arrives; phase 1 sniff fills config.h.
