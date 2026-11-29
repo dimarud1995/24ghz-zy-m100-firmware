@@ -6,10 +6,10 @@ Self-contained project brief and working plan for this repository.
 sensor so it stops flooding the Zigbee network with ~1 report/s, while the device stays 100 % compatible with
 the **stock Zigbee2MQTT converter** (no external converter, no Home Assistant changes).
 
-Status (2026-11-09): hardware identified, SWD header confirmed, protocols documented.
-Flasher tooling ready (`tools/probe/probe.sh`). Firmware core written + host-tested (166 checks),
-board layer compiles (5.7 KB flash / 1.2 KB RAM). Waiting for RP2040 programmer and phase 1–2 answers
-(U1–U7) to fill `firmware/src/config.h` + `firmware/board/gd32e23x/board.h`. **Nothing flashed yet.**
+Status (2026-11-29): RP2040 probe works, chip unprotected (SPC 0xA5), stock flash backed up in
+`backup/`. U1, U3, U5, U6, U9 answered from the stock dump (PID `ijxvkhd0` v1.1.24, 0x0B byte 0x58,
+radar = USART0 PA9/PA10, Tuya = USART1 PA2/PA3, light ADC PA5). Firmware: 166 host checks pass,
+5.8 KB flash / 1.2 KB RAM. Open: U4 sensitivity map, light scaling. **Nothing flashed yet.**
 
 ---
 
@@ -190,15 +190,15 @@ DP **types** (bool / value / enum) and the exact value scaling sent by stock fir
 
 | # | Unknown | How |
 |---|---|---|
-| U1 | Stock PID + version (0x01 reply) | Tap A capture at power-on |
+| U1 | 🟢 Stock PID + version (0x01 reply) | Dump: `{"p":"ijxvkhd0","v":"1.1.24"}`, 0x0B byte 0x58 |
 | U2 | Tap A baud (9600 or 115200) | Capture |
-| U3 | DP types and exact scaling of every DP | Tap A capture + change each setting from HA |
+| U3 | 🟠 DP types and exact scaling of every DP | Types from dump table 0x08005ED0 (presence/state enum); scaling still by capture |
 | U4 | HA sensitivity 1–10 → radar 1–100 mapping, range → gates | Tap B capture while changing settings in HA |
-| U5 | Which U3 legs connect to ZT3L TX/RX and radar O_T2/RX/O_T1 | Continuity test (like P1) |
-| U6 | Light sensor part + U3 ADC pin | Board inspection + continuity |
+| U5 | 🟢 Which U3 legs connect to ZT3L TX/RX and radar O_T2/RX/O_T1 | Dump: radar USART0 PA9/PA10, Tuya USART1 PA2/PA3 (AF1) |
+| U6 | 🟠 Light sensor part + U3 ADC pin | Dump: PA5 analog = ADC_IN5; lux scaling unknown |
 | U7 | Any button / LED on GD32 pins | Board inspection + continuity |
 | U8 | Does stock send 0x24 time sync / other commands | Capture |
-| U9 | GD32 read protection | pyOCD option-byte read |
+| U9 | 🟢 GD32 read protection | SPC 0xA5 = none; backup done |
 
 ---
 
@@ -277,7 +277,7 @@ firmware/
     app.c/h            glue: handshake, 0x04→radar config session, filtered 0x06 reports
     hal.h              hardware boundary
   board/gd32e23x/      GD32E230F8 layer: regs, clocks 48 MHz, UART IRQ rings, ADC, flash, FWDGT
-    board.h            pin map (U5/U6 guesses), settings page 0x0800FC00
+    board.h            pin map (U5/U6 from stock dump), settings page 0x0800FC00
 tests/                 host unit tests + fake HAL (cc, ASan/UBSan)
 tools/probe/           pyOCD flasher helper + pinned requirements
 captures/  backup/  docs/

@@ -102,8 +102,8 @@ static void usart_isr(uint32_t u, ring_t *rx, ring_t *tx)
     }
 }
 
-void USART0_IRQHandler(void) { usart_isr(TUYA_USART, &tuya_rx, &tuya_tx); }
-void USART1_IRQHandler(void) { usart_isr(RADAR_USART, &radar_rx, &radar_tx); }
+void RADAR_IRQ_HANDLER(void) { usart_isr(RADAR_USART, &radar_rx, &radar_tx); }
+void TUYA_IRQ_HANDLER(void)  { usart_isr(TUYA_USART, &tuya_rx, &tuya_tx); }
 
 static void uart_write(uint32_t u, ring_t *tx, const uint8_t *d, uint16_t n)
 {
@@ -195,6 +195,7 @@ bool hal_settings_store(const uint8_t *buf, uint16_t len)
 
 static void watchdog_init(void)
 {
+    DBG_CTL0 |= DBG_CTL0_FWDGT_HOLD;   /* SWD halt/flash never trips the watchdog */
     FWDGT_CTL = 0xCCCC;     /* start (also starts IRC40K) */
     FWDGT_CTL = 0x5555;     /* unlock PSC/RLD */
     FWDGT_PSC = FWDGT_PSC_DIV64;

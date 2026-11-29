@@ -109,13 +109,28 @@ require_backup() {
   echo "backup present: $b"
 }
 
+DBG_CTL0=0x40015804         # bit 8 FWDGT_HOLD: watchdog frozen while the core is halted
+
 program() { # file
-  local f="$1" extra=()
+  local f="$1" addr="" bin="" rb
   [[ -f "$f" ]] || die "file not found: $f"
-  [[ "$f" == *.bin ]] && extra=(--base-address "$FLASH_BASE")
-  # Sector erase only (no chip/option-byte erase), then verify via pyocd's built-in compare.
-  "$PYOCD" load -t "$TARGET" -f "$FREQ" -e sector ${extra[@]+"${extra[@]}"} "$f"
-  "$PYOCD" reset -t "$TARGET" -f "$FREQ"
+  [[ "$f" == *.bin ]] && addr="$FLASH_BASE"
+  # One SWD session: freeze watchdog → halt core → sector-erase + program → reset.
+  # The stock firmware runs the FWDGT; without the hold it could reset the chip mid-flash.
+  # Sector erase only: option bytes and untouched pages are never erased.
+  "$PYOCD" commander -t "$TARGET" -f "$FREQ" -O connect_mode=attach -O chip_erase=sector \
+    -c "write32 $DBG_CTL0 0x00000100" -c "halt" -c "load $f $addr" -c "reset halt"
+  # Read back and compare byte-for-byte before letting the chip run.
+  if [[ "$f" == *.bin ]]; then bin="$f"; elif [[ -f "${f%.*}.bin" ]]; then bin="${f%.*}.bin"; fi
+  if [[ -n "$bin" ]]; then
+    rb="$(mktemp -t zy_readback)"
+    pcmd -c "savemem $FLASH_BASE $(stat -f%z "$bin") $rb" >/dev/null
+    cmp -s "$bin" "$rb" || { rm -f "$rb"; die "VERIFY FAILED: flash differs from $bin (chip left halted; SWD still works, retry or restore)"; }
+    rm -f "$rb"; echo "verify OK ($(stat -f%z "$bin") bytes match $bin)"
+  else
+    echo "warning: no .bin next to $f, skipped read-back verify"
+  fi
+  pcmd -c "reset"
 }
 
 cmd_flash() {
