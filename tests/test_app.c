@@ -306,8 +306,99 @@ static void test_assume_paired_after_mcu_reset(void)
     app_init(&A, T);
     radar_frame(0x02, 0, 200);
     run_ms(REPORT_ASSUME_PAIRED_AFTER_MS + 100);
+    outf_t o[32];                                 /* also holds the 1 s 0x02 queries */
+    CHECK(count_cmd(o, tuya_out(o, 32), TUYA_CMD_DP_REPORT_ACT) >= 1);
+}
+
+static void test_auto_pair_when_unpaired(void)
+{
+    fake_hal_reset();
+    T = 0;
+    app_init(&A, T);
+    const uint8_t st = TUYA_NET_UNPAIRED;
+    module_send(1, TUYA_CMD_NET_STATUS, &st, 1);
+    fake_clear_tx();
+    run_ms(NET_AUTO_PAIR_MS - 100);
+    outf_t o[32];
+    int n = tuya_out(o, 32);
+    CHECK_EQ(count_cmd(o, n, TUYA_CMD_NET_CONFIG), 0);
+    CHECK(count_cmd(o, n, TUYA_CMD_NET_STATUS) >= 9);         /* stock: query every 1 s */
+    fake_clear_tx();
+    run_ms(200);
+    n = tuya_out(o, 32);
+    CHECK_EQ(count_cmd(o, n, TUYA_CMD_NET_CONFIG), 1);
+    for (int i = 0; i < n; i++)
+        if (o[i].cmd == TUYA_CMD_NET_CONFIG) { CHECK_EQ(o[i].len, 1); CHECK_EQ(o[i].data[0], NET_PAIR_REQ_DATA); }
+    CHECK_EQ(A.ui.blink, UI_BLINK_FOREVER);
+    fake_clear_tx();
+    run_ms(30000);
+    CHECK_EQ(count_cmd(o, tuya_out(o, 32), TUYA_CMD_NET_CONFIG), 0);   /* only once */
+    const uint8_t ok = TUYA_NET_PAIRED;
+    module_send(2, TUYA_CMD_NET_STATUS, &ok, 1);
+    CHECK_EQ(A.ui.blink, UI_BLINK_OFF);
+    CHECK(!fh.status_led);
+    fake_clear_tx();
+    run_ms(5000);
+    CHECK_EQ(count_cmd(o, tuya_out(o, 32), TUYA_CMD_NET_STATUS), 0);   /* joined: polling stops */
+}
+
+static void test_no_auto_pair_on_net_error(void)
+{
+    fake_hal_reset();
+    T = 0;
+    app_init(&A, T);
+    const uint8_t st = TUYA_NET_ERROR;
+    module_send(1, TUYA_CMD_NET_STATUS, &st, 1);
+    fake_clear_tx();
+    run_ms(NET_AUTO_PAIR_MS + 5000);
+    outf_t o[32];
+    CHECK_EQ(count_cmd(o, tuya_out(o, 32), TUYA_CMD_NET_CONFIG), 0);
+    CHECK_EQ(A.ui.blink, UI_BLINK_OFF);
+}
+
+static void test_left_network_repairs(void)
+{
+    boot_paired();
+    const uint8_t st = TUYA_NET_UNPAIRED;
+    module_send(9, TUYA_CMD_NET_STATUS, &st, 1);
     outf_t o[8];
-    CHECK(count_cmd(o, tuya_out(o, 8), TUYA_CMD_DP_REPORT_ACT) >= 1);
+    CHECK_EQ(count_cmd(o, tuya_out(o, 8), TUYA_CMD_NET_CONFIG), 1);
+    CHECK_EQ(A.ui.blink, UI_BLINK_FOREVER);
+}
+
+static void test_extra_dps_echo(void)
+{
+    boot_paired();
+    uint8_t d[64]; uint16_t n = 0;
+    n += tuya_dp_put_int(&d[n], DP_SWITCH_1, TUYA_TYPE_BOOL, 1);
+    n += tuya_dp_put_int(&d[n], DP_ECHO_7, TUYA_TYPE_VALUE, 1234);
+    n += tuya_dp_put_int(&d[n], DP_ECHO_101, TUYA_TYPE_ENUM, 2);
+    n += tuya_dp_put_int(&d[n], DP_ILLUM_THR_MAX, TUYA_TYPE_VALUE, 500);
+    module_send(0x0042, TUYA_CMD_DP_CMD, d, n);
+    outf_t o[8];
+    int k = tuya_out(o, 8);
+    int32_t v; uint8_t ty;
+    CHECK_EQ(find_dp(o, k, TUYA_CMD_DP_REPORT, DP_SWITCH_1, &v, &ty), 1); CHECK_EQ(v, 1); CHECK_EQ(ty, TUYA_TYPE_BOOL);
+    CHECK_EQ(find_dp(o, k, TUYA_CMD_DP_REPORT, DP_ECHO_7, &v, &ty), 1);   CHECK_EQ(v, 1234); CHECK_EQ(ty, TUYA_TYPE_VALUE);
+    CHECK_EQ(find_dp(o, k, TUYA_CMD_DP_REPORT, DP_ECHO_101, &v, &ty), 1); CHECK_EQ(v, 2); CHECK_EQ(ty, TUYA_TYPE_ENUM);
+    CHECK_EQ(find_dp(o, k, TUYA_CMD_DP_REPORT, DP_ILLUM_THR_MAX, &v, 0), 1); CHECK_EQ(v, 500);
+    CHECK_EQ(find_dp(o, k, TUYA_CMD_DP_REPORT, DP_SWITCH_2, 0, 0), 0);    /* only what was written */
+    CHECK(A.ui.sw[0]);
+    run_ms(2000);
+    CHECK_EQ(fh.pwm[0], 400);                                             /* fading to 500 */
+    CHECK_EQ(fh.pwm[1], 0);
+    CHECK_EQ(A.cfg_step, CFG_IDLE);                                       /* no radar session */
+    CHECK(!A.cfg_dirty);
+}
+
+static void test_button_reports_switch(void)
+{
+    boot_paired();
+    fh.buttons = 2; run_ms(500); fh.buttons = 0; run_ms(50);
+    outf_t o[8];
+    int32_t v;
+    CHECK_EQ(find_dp(o, tuya_out(o, 8), TUYA_CMD_DP_REPORT_ACT, DP_SWITCH_2, &v, 0), 1);
+    CHECK_EQ(v, 1);
 }
 
 void test_app(void)
@@ -323,4 +414,9 @@ void test_app(void)
     RUN(test_radar_no_ack_retries_later);
     RUN(test_dp_query);
     RUN(test_assume_paired_after_mcu_reset);
+    RUN(test_auto_pair_when_unpaired);
+    RUN(test_no_auto_pair_on_net_error);
+    RUN(test_left_network_repairs);
+    RUN(test_extra_dps_echo);
+    RUN(test_button_reports_switch);
 }

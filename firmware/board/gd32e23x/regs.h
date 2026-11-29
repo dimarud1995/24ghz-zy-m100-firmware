@@ -39,6 +39,8 @@
 #define RCU_APB2EN_ADCEN    (1u << 9)
 #define RCU_APB2EN_USART0EN (1u << 14)
 #define RCU_APB1EN_USART1EN (1u << 17)
+#define RCU_APB1EN_TIMER2EN  (1u << 1)
+#define RCU_APB1EN_TIMER13EN (1u << 8)
 
 /* ---- FMC (flash) 0x4002_2000 */
 #define FMC_BASE        0x40022000u
@@ -66,7 +68,9 @@
 #define GPIO_OMODE(b)   REG32((b) + 0x04)
 #define GPIO_OSPD(b)    REG32((b) + 0x08)
 #define GPIO_PUD(b)     REG32((b) + 0x0C)     /* 2 bits/pin: 0 none, 1 up, 2 down */
+#define GPIO_ISTAT(b)   REG32((b) + 0x10)
 #define GPIO_BOP(b)     REG32((b) + 0x18)     /* write 1 to bit n: set pin n */
+#define GPIO_BC(b)      REG32((b) + 0x28)     /* write 1 to bit n: clear pin n */
 #define GPIO_AFSEL0(b)  REG32((b) + 0x20)     /* pins 0..7, 4 bits each */
 #define GPIO_AFSEL1(b)  REG32((b) + 0x24)     /* pins 8..15 */
 
@@ -111,6 +115,23 @@
 #define ADC_CTL1_ETSRC_SW   (7u << 17)
 #define ADC_CTL1_ETERC      (1u << 20)
 #define ADC_CTL1_SWRCST     (1u << 22)
+
+/* ---- General timers (TIMER2 0x4000_0400, TIMER13 0x4000_2000): only CH0 PWM is used */
+#define TIMER2_BASE     0x40000400u
+#define TIMER13_BASE    0x40002000u
+#define TIMER_CTL0(b)   REG32((b) + 0x00)
+#define TIMER_SWEVG(b)  REG32((b) + 0x14)
+#define TIMER_CHCTL0(b) REG32((b) + 0x18)
+#define TIMER_CHCTL2(b) REG32((b) + 0x20)
+#define TIMER_PSC(b)    REG32((b) + 0x28)
+#define TIMER_CAR(b)    REG32((b) + 0x2C)
+#define TIMER_CH0CV(b)  REG32((b) + 0x34)
+#define TIMER_CTL0_CEN      (1u << 0)
+#define TIMER_CTL0_ARSE     (1u << 7)
+#define TIMER_SWEVG_UPG     (1u << 0)
+#define TIMER_CH0COMSEN     (1u << 3)           /* CH0CV shadow */
+#define TIMER_CH0_PWM0      (6u << 4)           /* high while CNT < CH0CV */
+#define TIMER_CHCTL2_CH0EN  (1u << 0)
 
 /* ---- FWDGT (free watchdog, IRC40K) 0x4000_3000 */
 #define FWDGT_BASE      0x40003000u

@@ -150,6 +150,58 @@ uint16_t hal_illuminance_raw(void)
     return (uint16_t)(sum / ILLUM_OVERSAMPLE);
 }
 
+/* ------------------------------------------------------------------ led / buttons / pwm */
+
+static void gpio_mode(uint32_t port, unsigned pin, uint32_t mode, uint32_t pud)
+{
+    GPIO_PUD(port) = (GPIO_PUD(port) & ~(3u << (pin * 2))) | (pud << (pin * 2));
+    GPIO_CTL(port) = (GPIO_CTL(port) & ~(3u << (pin * 2))) | (mode << (pin * 2));
+}
+
+static void pwm_timer_init(uint32_t t)
+{
+    TIMER_CTL0(t) = 0;
+    TIMER_PSC(t) = CORE_CLOCK_HZ / PWM_TIMER_HZ - 1u;
+    TIMER_CAR(t) = PWM_PERIOD - 1u;
+    TIMER_CH0CV(t) = 0;
+    TIMER_CHCTL0(t) = TIMER_CH0_PWM0 | TIMER_CH0COMSEN;
+    TIMER_CHCTL2(t) = TIMER_CHCTL2_CH0EN;
+    TIMER_SWEVG(t) = TIMER_SWEVG_UPG;
+    TIMER_CTL0(t) = TIMER_CTL0_ARSE | TIMER_CTL0_CEN;
+}
+
+static void ui_hw_init(void)
+{
+    RCU_APB1EN |= RCU_APB1EN_TIMER2EN | RCU_APB1EN_TIMER13EN;
+    GPIO_BC(LED_PORT) = 1u << LED_PIN;                              /* off before output */
+    GPIO_OMODE(LED_PORT) &= ~(1u << LED_PIN);
+    gpio_mode(LED_PORT, LED_PIN, 1u, 0u);
+    gpio_mode(BTN0_PORT, BTN0_PIN, 0u, 2u);                         /* input, pull-down */
+    gpio_mode(BTN1_PORT, BTN1_PIN, 0u, 2u);
+    pwm_timer_init(PWM0_TIMER);
+    pwm_timer_init(PWM1_TIMER);
+    gpio_af(PWM0_PORT, PWM0_PIN, PWM0_AF, false);
+    gpio_af(PWM1_PORT, PWM1_PIN, PWM1_AF, false);
+}
+
+void hal_status_led(bool on)
+{
+    if (on) GPIO_BOP(LED_PORT) = 1u << LED_PIN;
+    else    GPIO_BC(LED_PORT) = 1u << LED_PIN;
+}
+
+void hal_pwm(uint8_t ch, uint16_t duty)
+{
+    if (duty > PWM_PERIOD - 1u) duty = PWM_PERIOD - 1u;
+    TIMER_CH0CV(ch ? PWM1_TIMER : PWM0_TIMER) = duty;
+}
+
+uint8_t hal_buttons(void)
+{
+    return (uint8_t)(((GPIO_ISTAT(BTN0_PORT) >> BTN0_PIN) & 1u) |
+                     (((GPIO_ISTAT(BTN1_PORT) >> BTN1_PIN) & 1u) << 1));
+}
+
 /* ------------------------------------------------------------------ settings flash page */
 
 bool hal_settings_load(uint8_t *buf, uint16_t len)
@@ -232,6 +284,7 @@ int main(void)
     usart_init(TUYA_USART, TUYA_BAUD, TUYA_IRQn);
     usart_init(RADAR_USART, RADAR_BAUD, RADAR_IRQn);
     adc_init();
+    ui_hw_init();
 
     app_init(&app, ms_ticks);
 

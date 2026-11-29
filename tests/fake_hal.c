@@ -40,3 +40,7 @@ bool hal_settings_store(const uint8_t *buf, uint16_t len)
     fh.flash_writes++;
     return true;
 }
+
+void hal_status_led(bool on) { fh.status_led = on; fh.status_led_writes++; }
+void hal_pwm(uint8_t ch, uint16_t duty) { if (ch < 2) fh.pwm[ch] = duty; }
+uint8_t hal_buttons(void) { return fh.buttons; }

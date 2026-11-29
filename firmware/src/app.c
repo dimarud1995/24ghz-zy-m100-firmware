@@ -24,6 +24,7 @@ static void tuya_send(uint16_t seq, uint8_t cmd, const uint8_t *data, uint16_t l
 }
 
 typedef struct { uint8_t id, type; int32_t v; } dpv_t;
+#define DPV_MAX 16
 
 static uint8_t collect(const app_t *a, uint8_t mask, const sensor_view_t *v, dpv_t *out)
 {
@@ -34,6 +35,8 @@ static uint8_t collect(const app_t *a, uint8_t mask, const sensor_view_t *v, dpv
     if (mask & REP_DISTANCE) out[n++] = (dpv_t){DP_DISTANCE, DP_TYPE_DISTANCE, v->distance_cm};
     if (mask & REP_ILLUM)    out[n++] = (dpv_t){DP_ILLUMINANCE, DP_TYPE_ILLUMINANCE, (int32_t)v->illum_lx};
     if (mask & REP_SETTINGS) {
+        out[n++] = (dpv_t){DP_SWITCH_1, DP_TYPE_SWITCH, a->ui.sw[0]};
+        out[n++] = (dpv_t){DP_SWITCH_2, DP_TYPE_SWITCH, a->ui.sw[1]};
         out[n++] = (dpv_t){DP_MOTION_SENS, DP_TYPE_SENS, s->motion_sens * SENS_REPORT_SCALE};
         out[n++] = (dpv_t){DP_PRESENCE_SENS, DP_TYPE_SENS, s->presence_sens * SENS_REPORT_SCALE};
         out[n++] = (dpv_t){DP_MAX_RANGE, DP_TYPE_MAX_RANGE, s->max_range_cm};
@@ -63,7 +66,7 @@ static void send_dps(app_t *a, uint8_t cmd, int32_t seq, const dpv_t *dps, uint8
 static void report(app_t *a, uint8_t mask, uint32_t now)
 {
     sensor_view_t v;
-    dpv_t dps[12];
+    dpv_t dps[DPV_MAX];
     app_view(a, &v);
     send_dps(a, TUYA_CMD_DP_REPORT_ACT, -1, dps, collect(a, mask, &v, dps));
     filter_mark_sent(&a->filter, mask, &v, now);
@@ -161,12 +164,28 @@ static void cfg_poll(app_t *a, uint32_t now)
 
 /* ------------------------------------------------------------------ settings from HA */
 
-static void settings_changed(app_t *a, uint32_t now)
+static bool radar_fields_differ(const settings_t *x, const settings_t *y)
 {
-    a->cfg_dirty = true;
-    a->cfg_not_before = now;
+    return x->max_range_cm != y->max_range_cm || x->presence_timeout_s != y->presence_timeout_s ||
+           x->motion_sens != y->motion_sens || x->presence_sens != y->presence_sens;
+}
+
+/* `radar`: a field the radar uses changed → new config session; otherwise only persist. */
+static void settings_changed(app_t *a, uint32_t now, bool radar)
+{
+    if (radar) {
+        a->cfg_dirty = true;
+        a->cfg_not_before = now;
+    }
     a->save_pending = true;
     a->save_at = now + SETTINGS_SAVE_DELAY_MS;
+}
+
+/* DP 102 / 103 drive the PWM LEDs (stock 0x08001294 / 0x08005010). */
+static void apply_pwm(app_t *a)
+{
+    ui_set_pwm(&a->ui, 0, a->settings.illum_thr_max);
+    ui_set_pwm(&a->ui, 1, a->settings.illum_thr_min);
 }
 
 static int32_t sens_in(int32_t v) { return v > 10 ? v / SENS_REPORT_SCALE : v; } /* tolerate ×10 writes */
@@ -174,14 +193,22 @@ static int32_t sens_in(int32_t v) { return v > 10 ? v / SENS_REPORT_SCALE : v; }
 static void handle_dp_cmd(app_t *a, const tuya_frame_t *fr, uint32_t now)
 {
     settings_t s = a->settings;
-    uint8_t ids[12], nids = 0;
+    uint8_t ids[DPV_MAX], nids = 0;
+    dpv_t echo[DPV_MAX];
+    uint8_t ne = 0;
     uint16_t off = 0;
     tuya_dp_t dp;
 
-    while (tuya_dp_next(fr->data, fr->len, &off, &dp) && nids < sizeof ids) {
+    while (tuya_dp_next(fr->data, fr->len, &off, &dp) && nids + ne < DPV_MAX) {
         int32_t v = tuya_dp_as_int(&dp);
         if (v < 0) v = 0;
         switch (dp.id) {
+        case DP_SWITCH_1:
+        case DP_SWITCH_2:         a->ui.sw[dp.id - DP_SWITCH_1] = v != 0; break;
+        /* Stock answers these with the value it got and keeps nothing. */
+        case DP_ECHO_7:
+        case DP_ECHO_8:           echo[ne++] = (dpv_t){dp.id, DP_TYPE_ECHO_VALUE, tuya_dp_as_int(&dp)}; continue;
+        case DP_ECHO_101:         echo[ne++] = (dpv_t){dp.id, DP_TYPE_ECHO_ENUM, v}; continue;
         case DP_MOTION_SENS:      s.motion_sens = (uint8_t)sens_in(v); break;
         case DP_PRESENCE_SENS:    s.presence_sens = (uint8_t)sens_in(v); break;
         case DP_MAX_RANGE:        s.max_range_cm = (uint16_t)(v > 0xFFFF ? 0xFFFF : v); break;
@@ -192,23 +219,57 @@ static void handle_dp_cmd(app_t *a, const tuya_frame_t *fr, uint32_t now)
         }
         ids[nids++] = dp.id;
     }
-    if (!nids) return;
+    if (!nids && !ne) return;
 
     settings_clamp(&s);
     bool changed = !settings_equal(&s, &a->settings);
+    bool radar = radar_fields_differ(&s, &a->settings);
     a->settings = s;
+    apply_pwm(a);
 
     /* Echo the accepted (clamped) values with 0x05, same seq as the 0x04. */
-    dpv_t all[12], echo[12];
+    dpv_t all[DPV_MAX];
     sensor_view_t v;
     app_view(a, &v);
-    uint8_t n = collect(a, REP_SETTINGS, &v, all), ne = 0;
+    uint8_t n = collect(a, REP_SETTINGS, &v, all);
     for (uint8_t i = 0; i < n; i++)
         for (uint8_t k = 0; k < nids; k++)
-            if (all[i].id == ids[k]) { echo[ne++] = all[i]; break; }
+            if (all[i].id == ids[k] && ne < DPV_MAX) { echo[ne++] = all[i]; break; }
     send_dps(a, TUYA_CMD_DP_REPORT, fr->seq, echo, ne);
 
-    if (changed) settings_changed(a, now);
+    if (changed) settings_changed(a, now, radar);
+}
+
+/* ------------------------------------------------------------------ pairing / ui */
+
+/* Stock 0x080018EC: blink the status LED and ask the module to join (cmd 0x03, data 0x01). */
+static void start_pairing(app_t *a, uint32_t now)
+{
+    const uint8_t d = NET_PAIR_REQ_DATA;
+    ui_blink_forever(&a->ui, now);
+    tuya_send(next_seq(a), TUYA_CMD_NET_CONFIG, &d, 1);
+}
+
+static void ui_net_poll(app_t *a, uint32_t now)
+{
+    uint8_t ev = ui_poll(&a->ui, now);
+    if (ev & UI_EV_PAIR) start_pairing(a, now);
+    for (uint8_t i = 0; i < 2; i++) {
+        if (!(ev & (i ? UI_EV_SW1 : UI_EV_SW0))) continue;
+        const dpv_t d = {(uint8_t)(DP_SWITCH_1 + i), DP_TYPE_SWITCH, a->ui.sw[i]};
+        send_dps(a, TUYA_CMD_DP_REPORT_ACT, -1, &d, 1);
+    }
+
+    /* Stock 0x080016C2: query the network status every second until the module says joined. */
+    if (a->net != TUYA_NET_PAIRED && since(now, a->t_net_query) >= NET_QUERY_MS) {
+        a->t_net_query = now;
+        tuya_send(next_seq(a), TUYA_CMD_NET_STATUS, 0, 0);
+    }
+    /* Stock 0x080016D2: still not in a network 10 s after the first status → start pairing. */
+    if (a->net_seen && !a->auto_pair_done && since(now, a->net_seen_at) >= NET_AUTO_PAIR_MS) {
+        a->auto_pair_done = true;
+        if (a->net == TUYA_NET_UNPAIRED) start_pairing(a, now);
+    }
 }
 
 /* ------------------------------------------------------------------ tuya rx */
@@ -222,15 +283,20 @@ static void handle_frame(app_t *a, const tuya_frame_t *fr, uint32_t now)
         break;
     }
     case TUYA_CMD_NET_STATUS:
+        tuya_send(fr->seq, TUYA_CMD_NET_STATUS, 0, 0);
         if (fr->len >= 1) {
             uint8_t st = fr->data[0];
+            if (!a->net_seen) { a->net_seen = true; a->net_seen_at = now; }
             if (st == TUYA_NET_PAIRED && a->net != TUYA_NET_PAIRED) {
                 a->paired_at = now;
                 filter_request_full(&a->filter);
             }
+            /* Stock 0x08005DC4: removed from the network → pair again; joined / error → LED off. */
+            bool left = st == TUYA_NET_UNPAIRED && a->net == TUYA_NET_PAIRED;
             a->net = st;
+            if (left) start_pairing(a, now);
+            if (st == TUYA_NET_PAIRED || st == TUYA_NET_ERROR) ui_blink_stop(&a->ui);
         }
-        tuya_send(fr->seq, TUYA_CMD_NET_STATUS, 0, 0);
         break;
     case TUYA_CMD_DP_CMD:
         handle_dp_cmd(a, fr, now);
@@ -250,7 +316,8 @@ static void handle_frame(app_t *a, const tuya_frame_t *fr, uint32_t now)
         const uint8_t ok = 0x01;
         tuya_send(fr->seq, TUYA_CMD_FACTORY_RESET, &ok, 1);
         settings_defaults(&a->settings);
-        settings_changed(a, now);
+        apply_pwm(a);
+        settings_changed(a, now, true);
         break;
     }
     default:
@@ -270,12 +337,15 @@ void app_init(app_t *a, uint32_t now)
     tuya_parser_init(&a->tp);
     filter_init(&a->filter);
     track_init(&a->trk, now);
+    ui_init(&a->ui, now);
 
     uint8_t blob[SETTINGS_BLOB_LEN];
     if (!hal_settings_load(blob, sizeof blob) || !settings_deserialize(&a->settings, blob))
         settings_defaults(&a->settings);
+    apply_pwm(a);
 
     a->boot_ms = now;
+    a->t_net_query = now;
     a->last_radar_ms = now;
     a->last_kick_ms = now;
     a->t_illum_sample = now - ILLUM_SAMPLE_MS;   /* sample on first poll */
@@ -336,6 +406,7 @@ void app_poll(app_t *a, uint32_t now)
 {
     illum_poll(a, now);
     cfg_poll(a, now);
+    ui_net_poll(a, now);
 
     if (a->save_pending && reached(now, a->save_at)) {
         uint8_t blob[SETTINGS_BLOB_LEN];

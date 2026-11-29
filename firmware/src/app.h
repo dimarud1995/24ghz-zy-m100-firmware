@@ -10,6 +10,7 @@
 #include "settings.h"
 #include "track.h"
 #include "tuya.h"
+#include "ui.h"
 
 typedef enum { CFG_IDLE = 0, CFG_ENTER, CFG_PARAMS, CFG_SENS, CFG_EXIT } cfg_step_t;
 
@@ -38,6 +39,13 @@ typedef struct {
     uint16_t       tx_seq;
     uint8_t        net;           /* TUYA_NET_* */
     uint32_t       paired_at;
+    bool           net_seen;      /* module sent at least one 0x02 */
+    bool           auto_pair_done;
+    uint32_t       net_seen_at;
+    uint32_t       t_net_query;
+
+    /* status LED, buttons, PWM LEDs, DP 1/2 */
+    ui_t           ui;
 
     /* radar config session */
     uint8_t        cfg_step;      /* cfg_step_t */

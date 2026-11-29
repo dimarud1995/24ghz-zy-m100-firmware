@@ -9,7 +9,8 @@ the **stock Zigbee2MQTT converter** (no external converter, no Home Assistant ch
 Status (2026-11-29): **custom firmware running on the device**, paired in Z2M. Stock flash backed up in
 `backup/` (`make restore` reverts). U1–U6, U9 answered from the stock dump (PID `ijxvkhd0` v1.1.24,
 radar USART0 256000, Tuya USART1 115200, light ADC PA5, stock state/distance/lux/sensitivity logic).
-301 host checks pass, 6.2 KB flash / 1.3 KB RAM.
+369 host checks pass, 7.5 KB flash / 1.3 KB RAM. Stock LED / button / pairing behaviour added in `ui.c`
+(built, host-tested, **not flashed yet**).
 
 ---
 
@@ -196,8 +197,8 @@ DP **types** (bool / value / enum) and the exact value scaling sent by stock fir
 | U4 | 🟢 HA sensitivity 1–10 → radar 1–100 mapping, range → gates | Dump: radar = v × 10, cmd 0x0064 per gate 1..max_gate (0x08004350, 0x080042B4) |
 | U5 | 🟢 Which U3 legs connect to ZT3L TX/RX and radar O_T2/RX/O_T1 | Dump: radar USART0 PA9/PA10, Tuya USART1 PA2/PA3 (AF1) |
 | U6 | 🟢 Light sensor part + U3 ADC pin | Dump: PA5 = ADC_IN5, lx = (4095 − raw) × 660 / 1024 (0x08002994) |
-| U7 | Any button / LED on GD32 pins | Board inspection + continuity |
-| U8 | Does stock send 0x24 time sync / other commands | Capture |
+| U7 | 🟢 Any button / LED on GD32 pins | Dump: status LED PA0, buttons PA1 / PB1 (pull-down), PWM LEDs PA4 (TIMER13) / PA6 (TIMER2); see `ui.c` |
+| U8 | 🟢 Does stock send 0x24 time sync / other commands | Dump: no 0x24; sends 0x02 query every 1 s until joined, 0x03 `01` to pair. MCU OTA (0x0C–0x0E) not implemented |
 | U9 | 🟢 GD32 read protection | SPC 0xA5 = none; backup done |
 
 ---
@@ -274,6 +275,7 @@ firmware/
     tuya.c/h           Tuya MCU frame parser/builder, DP encode/decode
     filter.c/h         report policy (§4.5)
     track.c/h          radar state debounce + distance (mode of 5)
+    ui.c/h             status LED, buttons, pairing blink, PWM LED fade (stock behaviour)
     settings.c/h       HA settings, range→gate / sens mapping, flash blob (magic + CRC16)
     app.c/h            glue: handshake, 0x04→radar config session, filtered 0x06 reports
     hal.h              hardware boundary

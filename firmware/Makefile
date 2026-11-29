@@ -8,7 +8,7 @@ BOARD   := board/gd32e23x
 BUILD   := build
 TARGET  := $(BUILD)/zy-m100-fw
 
-SRCS    := src/app.c src/radar.c src/tuya.c src/filter.c src/settings.c src/track.c \
+SRCS    := src/app.c src/radar.c src/tuya.c src/filter.c src/settings.c src/track.c src/ui.c \
            $(BOARD)/board.c $(BOARD)/startup.c
 OBJS    := $(SRCS:%.c=$(BUILD)/%.o)
 

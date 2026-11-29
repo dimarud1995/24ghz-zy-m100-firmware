@@ -16,6 +16,10 @@ typedef struct {
     uint8_t  flash[SETTINGS_BLOB_LEN];
     bool     flash_valid;
     int      flash_writes;
+    bool     status_led;
+    int      status_led_writes;
+    uint16_t pwm[2];
+    uint8_t  buttons;
 } fake_hal_t;
 
 extern fake_hal_t fh;

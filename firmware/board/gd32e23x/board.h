@@ -46,6 +46,25 @@
 #define AUX_EN_PIN          7
 #define AUX_EN_DELAY_MS     100u
 
+/* Status LED PA0 (active high), buttons PA1 / PB1 (input, pull-down, active high),
+ * PWM LEDs PA4 = TIMER13 CH0 (AF4), PA6 = TIMER2 CH0 (AF1). From the stock dump (see ui.c). */
+#define LED_PORT            GPIOA_BASE
+#define LED_PIN             0
+#define BTN0_PORT           GPIOA_BASE
+#define BTN0_PIN            1
+#define BTN1_PORT           GPIOB_BASE
+#define BTN1_PIN            1
+#define PWM0_PORT           GPIOA_BASE
+#define PWM0_PIN            4
+#define PWM0_AF             4u
+#define PWM0_TIMER          TIMER13_BASE
+#define PWM1_PORT           GPIOA_BASE
+#define PWM1_PIN            6
+#define PWM1_AF             1u
+#define PWM1_TIMER          TIMER2_BASE
+#define PWM_TIMER_HZ        1000000u    /* 1 MHz tick, period 1000 → 1 kHz PWM */
+#define PWM_PERIOD          1000u
+
 /* Settings page: last 1 KB page of the 64 KB flash (linker keeps it out of .text). */
 #define SETTINGS_PAGE_ADDR  0x0800FC00u
 

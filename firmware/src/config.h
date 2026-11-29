@@ -22,10 +22,21 @@
 #define DP_PRESENCE_SENS            111
 #define DP_PRESENCE                 112
 
+/* Extra DPs the stock firmware registers (table 0x08005ED0). Z2M ignores them; we answer writes
+ * like stock: 1/2 = switch flags (also toggled by the buttons), 7/8/101 = echo only,
+ * 108 = never sent by stock. 102/103 also drive the PWM LEDs (ui.c). */
+#define DP_SWITCH_1                 1
+#define DP_SWITCH_2                 2
+#define DP_ECHO_7                   7
+#define DP_ECHO_8                   8
+#define DP_ECHO_101                 101
+
 /* ---------------- Datapoint types we send (U3) ----------------
  * Z2M `trueFalse1` tests `v === 1` on a number: a bool DP decodes to `true` and never matches,
- * so presence must go out as enum (or value). Types below match the stock DP table at 0x08005ED0.
- * Stock also registers DP 1, 2 (bool), 7, 8 (value), 101, 108 (enum); Z2M ignores them, we skip. */
+ * so presence must go out as enum (or value). Types below match the stock DP table at 0x08005ED0. */
+#define DP_TYPE_SWITCH              TUYA_TYPE_BOOL
+#define DP_TYPE_ECHO_VALUE          TUYA_TYPE_VALUE
+#define DP_TYPE_ECHO_ENUM           TUYA_TYPE_ENUM
 #define DP_TYPE_PRESENCE            TUYA_TYPE_ENUM
 #define DP_TYPE_STATE               TUYA_TYPE_ENUM
 #define DP_TYPE_DISTANCE            TUYA_TYPE_VALUE
@@ -61,6 +72,22 @@
 #define REPORT_ASSUME_PAIRED_AFTER_MS   10000u
 /* First report waits for the first radar frame, at most this long after boot. */
 #define REPORT_WAIT_RADAR_MAX_MS        15000u
+
+/* ---------------- Status LED, buttons, pairing, PWM LEDs (stock dump, see ui.c) ---------------- */
+#define UI_BLINK_MS                     250u     /* status LED toggle period */
+#define UI_BLINK_TIMEOUT_MS             180000u  /* pairing blink gives up after 180 s */
+#define UI_BTN_SAMPLE_MS                10u
+#define UI_BTN_SHORT_MIN                10u      /* samples: 0.1 s .. */
+#define UI_BTN_SHORT_MAX                199u     /* .. 2 s = short press */
+#define UI_BTN_LONG                     600u     /* 6 s = pairing */
+#define UI_PWM_MAX                      999u
+#define UI_PWM_STEP                     2u
+#define UI_FADE_MS                      10u      /* 0 → 999 in ~5 s */
+/* Module said "not in network" this long after its first status → start pairing (stock: any
+ * status but 1; we only act on 0 = unpaired, so a coordinator outage never triggers it). */
+#define NET_AUTO_PAIR_MS                10000u
+#define NET_QUERY_MS                    1000u    /* stock polls cmd 0x02 every 1 s until paired */
+#define NET_PAIR_REQ_DATA               0x01u    /* stock cmd 0x03 payload (0x08002F50) */
 
 /* ---------------- Radar (X-RA2413MT) ---------------- */
 #define RADAR_BAUD                      256000u
