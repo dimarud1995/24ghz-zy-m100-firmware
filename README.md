@@ -191,7 +191,7 @@ DP **types** (bool / value / enum) and the exact value scaling sent by stock fir
 | # | Unknown | How |
 |---|---|---|
 | U1 | 🟢 Stock PID + version (0x01 reply) | Dump: `{"p":"ijxvkhd0","v":"1.1.24"}`, 0x0B byte 0x58 |
-| U2 | Tap A baud (9600 or 115200) | Capture |
+| U2 | 🟢 Tap A baud (9600 or 115200) | Dump: USART1 = 115200 (0x08002630), radar 256000 |
 | U3 | 🟠 DP types and exact scaling of every DP | Types from dump table 0x08005ED0 (presence/state enum); scaling still by capture |
 | U4 | HA sensitivity 1–10 → radar 1–100 mapping, range → gates | Tap B capture while changing settings in HA |
 | U5 | 🟢 Which U3 legs connect to ZT3L TX/RX and radar O_T2/RX/O_T1 | Dump: radar USART0 PA9/PA10, Tuya USART1 PA2/PA3 (AF1) |

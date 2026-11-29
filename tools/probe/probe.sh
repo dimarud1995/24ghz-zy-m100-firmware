@@ -115,11 +115,12 @@ program() { # file
   local f="$1" addr="" bin="" rb
   [[ -f "$f" ]] || die "file not found: $f"
   [[ "$f" == *.bin ]] && addr="$FLASH_BASE"
-  # One SWD session: freeze watchdog → halt core → sector-erase + program → reset.
+  # One SWD session: freeze watchdog → reset-halt (clean clocks; halting a running stock fw made the
+  # flash algorithm fault with PGAERR) → sector-erase + program → verify → reset.
   # The stock firmware runs the FWDGT; without the hold it could reset the chip mid-flash.
   # Sector erase only: option bytes and untouched pages are never erased.
   "$PYOCD" commander -t "$TARGET" -f "$FREQ" -O connect_mode=attach -O chip_erase=sector \
-    -c "write32 $DBG_CTL0 0x00000100" -c "halt" -c "load $f $addr" -c "reset halt"
+    -c "write32 $DBG_CTL0 0x00000100" -c "reset halt" -c "load $f $addr" -c "reset halt"
   # Read back and compare byte-for-byte before letting the chip run.
   if [[ "$f" == *.bin ]]; then bin="$f"; elif [[ -f "${f%.*}.bin" ]]; then bin="${f%.*}.bin"; fi
   if [[ -n "$bin" ]]; then

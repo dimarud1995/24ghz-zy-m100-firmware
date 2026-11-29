@@ -50,7 +50,7 @@
 #define FILTER_STATE_FLAP_HOLD_MS       0u
 
 /* ---------------- Tuya link ---------------- */
-#define TUYA_BAUD                       9600u    /* U2: module tries 9600 first, then 115200 */
+#define TUYA_BAUD                       115200u  /* U2: stock dump 0x08002630 sets USART1 to 115200 */
 #define TUYA_TX_MAX_FRAME               62u      /* bytes incl. header + checksum */
 #define REPORT_DELAY_AFTER_PAIR_MS      5000u    /* Tuya recommendation */
 /* GD32 may reset alone while the module stays paired and never re-sends 0x02. */
