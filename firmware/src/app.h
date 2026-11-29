@@ -8,6 +8,7 @@
 #include "filter.h"
 #include "radar.h"
 #include "settings.h"
+#include "track.h"
 #include "tuya.h"
 
 typedef enum { CFG_IDLE = 0, CFG_ENTER, CFG_PARAMS, CFG_SENS, CFG_EXIT } cfg_step_t;
@@ -22,6 +23,7 @@ typedef struct {
 
     /* radar */
     radar_target_t target;
+    track_t        trk;           /* debounced state + distance */
     bool           have_target;
     uint32_t       last_radar_ms;
     uint32_t       last_kick_ms;

@@ -9,7 +9,7 @@ the **stock Zigbee2MQTT converter** (no external converter, no Home Assistant ch
 Status (2026-11-29): RP2040 probe works, chip unprotected (SPC 0xA5), stock flash backed up in
 `backup/`. U1, U3, U5, U6, U9 answered from the stock dump (PID `ijxvkhd0` v1.1.24, 0x0B byte 0x58,
 radar = USART0 PA9/PA10, Tuya = USART1 PA2/PA3, light ADC PA5). Firmware: 166 host checks pass,
-5.8 KB flash / 1.2 KB RAM. Open: U4 sensitivity map, light scaling. **Nothing flashed yet.**
+5.8 KB flash / 1.2 KB RAM. Open: U4 sensitivity map. **Nothing flashed yet.**
 
 ---
 
@@ -168,13 +168,13 @@ DP **types** (bool / value / enum) and the exact value scaling sent by stock fir
    - `motion_sensitivity` / `presence_sensitivity` → gate sensitivities → cmd 0x0064 (gate 0xFFFF);
      mapping HA 1–10 → radar 1–100 to be derived from phase 1 capture
    - Persist settings in GD32 flash; re-apply to radar at boot.
-4. **Illuminance:** read the on-board light sensor via ADC (pin/scaling to be found from stock behaviour).
+4. **Illuminance:** PA5 / ADC_IN5, stock formula `lx = (4095 − raw) × 660 / 1024`, EMA ¼, max 2000 (inverted: light → lower ADC).
 5. **Report filter (proactive 0x06):**
 
 | DP | Rule |
 |---|---|
-| presence (112), state (105) | Immediately on change, never delayed |
-| distance (109) | Only if changed ≥ 0.3 m **and** ≥ 5 s since last send; send 0 once when target leaves |
+| presence (112), state (105) | Debounced in `track.c`: anyone ↔ nobody after 0.5 s stable, move ↔ still after 5 s stable; then sent at once |
+| distance (109) | Still-target distance (energy ≥ 50), mode of 5 samples (stock method); sent if changed ≥ 0.3 m **and** ≥ 5 s since last send; first fix and 0 on leave sent at once |
 | illuminance (104) | Only if changed ≥ max(5 lx, 20 %) **and** ≥ 10 s since last send |
 | settings (106, 107, 110, 111) | Only after a change / on 0x28 request |
 | full-state refresh | All DPs every 10 min (keeps HA state correct after Z2M restarts) |
@@ -195,7 +195,7 @@ DP **types** (bool / value / enum) and the exact value scaling sent by stock fir
 | U3 | 🟠 DP types and exact scaling of every DP | Types from dump table 0x08005ED0 (presence/state enum); scaling still by capture |
 | U4 | HA sensitivity 1–10 → radar 1–100 mapping, range → gates | Tap B capture while changing settings in HA |
 | U5 | 🟢 Which U3 legs connect to ZT3L TX/RX and radar O_T2/RX/O_T1 | Dump: radar USART0 PA9/PA10, Tuya USART1 PA2/PA3 (AF1) |
-| U6 | 🟠 Light sensor part + U3 ADC pin | Dump: PA5 analog = ADC_IN5; lux scaling unknown |
+| U6 | 🟢 Light sensor part + U3 ADC pin | Dump: PA5 = ADC_IN5, lx = (4095 − raw) × 660 / 1024 (0x08002994) |
 | U7 | Any button / LED on GD32 pins | Board inspection + continuity |
 | U8 | Does stock send 0x24 time sync / other commands | Capture |
 | U9 | 🟢 GD32 read protection | SPC 0xA5 = none; backup done |
@@ -273,6 +273,7 @@ firmware/
     radar.c/h          X-RA2413MT stream parser + command builders
     tuya.c/h           Tuya MCU frame parser/builder, DP encode/decode
     filter.c/h         report policy (§4.5)
+    track.c/h          radar state debounce + distance (mode of 5)
     settings.c/h       HA settings, range→gate / sens mapping, flash blob (magic + CRC16)
     app.c/h            glue: handshake, 0x04→radar config session, filtered 0x06 reports
     hal.h              hardware boundary

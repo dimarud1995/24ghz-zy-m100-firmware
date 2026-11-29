@@ -74,18 +74,9 @@ static void report(app_t *a, uint8_t mask, uint32_t now)
 void app_view(const app_t *a, sensor_view_t *v)
 {
     v->illum_lx = a->illum_lx;
-    if (!a->have_target || a->target.state == RADAR_STATE_NONE) {
-        v->presence = 0; v->state = VIEW_STATE_NONE; v->distance_cm = 0;
-        return;
-    }
-    v->presence = 1;
-    if (a->target.state == RADAR_STATE_STATIC) {
-        v->state = VIEW_STATE_PRESENCE;
-        v->distance_cm = a->target.static_cm;
-    } else {                                   /* moving, or moving+static */
-        v->state = VIEW_STATE_MOVE;
-        v->distance_cm = a->target.move_cm;
-    }
+    v->state = a->trk.state;
+    v->presence = a->trk.state != VIEW_STATE_NONE;
+    v->distance_cm = v->presence ? a->trk.distance_cm : 0;
 }
 
 /* ------------------------------------------------------------------ radar config session */
@@ -272,6 +263,7 @@ void app_init(app_t *a, uint32_t now)
     radar_parser_init(&a->rp);
     tuya_parser_init(&a->tp);
     filter_init(&a->filter);
+    track_init(&a->trk, now);
 
     uint8_t blob[SETTINGS_BLOB_LEN];
     if (!hal_settings_load(blob, sizeof blob) || !settings_deserialize(&a->settings, blob))
@@ -292,6 +284,7 @@ void app_radar_byte(app_t *a, uint8_t b, uint32_t now)
     case RADAR_EV_TARGET:
         a->target = a->rp.target;
         a->have_target = true;
+        track_feed(&a->trk, &a->target, now);
         a->last_radar_ms = now;
         break;
     case RADAR_EV_ACK:
@@ -324,10 +317,13 @@ static void illum_poll(app_t *a, uint32_t now)
 {
     if (since(now, a->t_illum_sample) < ILLUM_SAMPLE_MS) return;
     a->t_illum_sample = now;
-    uint32_t lx = (uint32_t)hal_illuminance_raw() * ILLUM_LX_NUM / ILLUM_LX_DEN;
+    uint32_t raw = hal_illuminance_raw();
+    if (raw > ILLUM_ADC_FULL) raw = ILLUM_ADC_FULL;
+    uint32_t lx = ((ILLUM_ADC_FULL - raw) * ILLUM_LX_MUL) >> ILLUM_LX_SHIFT;
     if (!a->illum_valid) { a->illum_acc = lx << ILLUM_EMA_SHIFT; a->illum_valid = true; }
     else a->illum_acc = a->illum_acc - (a->illum_acc >> ILLUM_EMA_SHIFT) + lx;
     a->illum_lx = a->illum_acc >> ILLUM_EMA_SHIFT;
+    if (a->illum_lx > ILLUM_LX_MAX) a->illum_lx = ILLUM_LX_MAX;
 }
 
 void app_poll(app_t *a, uint32_t now)

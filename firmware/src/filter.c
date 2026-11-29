@@ -33,7 +33,7 @@ uint8_t filter_step(filter_t *f, const sensor_view_t *now, uint32_t now_ms)
     if (state_due(f, now->state, now_ms)) mask |= REP_STATE;
 
     if (!(mask & REP_DISTANCE) && now->distance_cm != f->sent.distance_cm) {
-        if (now->distance_cm == 0)   /* target left: send 0 once, at once */
+        if (now->distance_cm == 0 || f->sent.distance_cm == 0)   /* first fix or target left: at once */
             mask |= REP_DISTANCE;
         else if (absdiff(now->distance_cm, f->sent.distance_cm) >= FILTER_DISTANCE_MIN_DELTA_CM &&
                  since(now_ms, f->t_distance) >= FILTER_DISTANCE_MIN_INTERVAL_MS)

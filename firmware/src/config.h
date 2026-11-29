@@ -45,6 +45,10 @@
 #define FILTER_ILLUM_MIN_DELTA_PCT      20u
 #define FILTER_ILLUM_MIN_INTERVAL_MS    10000u
 #define FILTER_FULL_REFRESH_MS          600000u
+/* Radar state debounce (track.c). */
+#define TRACK_PRESENCE_DEBOUNCE_MS      500u     /* anyone <-> nobody */
+#define TRACK_MOVE_STATIC_DEBOUNCE_MS   5000u    /* move <-> still */
+#define TRACK_DIST_MIN_ENERGY           50u      /* stock: still-target energy gate for distance */
 /* move<->presence flips while someone sits still. 0 = report immediately (spec). Never applies
  * to transitions from/to "none". */
 #define FILTER_STATE_FLAP_HOLD_MS       0u
@@ -76,8 +80,12 @@
 
 /* ---------------- Illuminance (U6) ---------------- */
 #define ILLUM_SAMPLE_MS                 1000u
-#define ILLUM_LX_NUM                    1u       /* lx = adc_raw * NUM / DEN, calibrate vs stock */
-#define ILLUM_LX_DEN                    4u
+/* Stock formula (dump 0x08002994): lx = (4095 - raw) * 660 / 1024, EMA 1/4, max 2000.
+ * Inverted: more light → lower ADC reading. */
+#define ILLUM_ADC_FULL                  4095u
+#define ILLUM_LX_MUL                    660u
+#define ILLUM_LX_SHIFT                  10u
+#define ILLUM_LX_MAX                    2000u
 #define ILLUM_EMA_SHIFT                 2u       /* EMA weight 1/4 */
 
 /* ---------------- Settings defaults + persistence ---------------- */

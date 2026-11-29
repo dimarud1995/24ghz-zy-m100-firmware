@@ -19,7 +19,7 @@ static void module_send(uint16_t seq, uint8_t cmd, const uint8_t *d, uint16_t n)
 static void radar_frame(uint8_t state, uint16_t move_cm, uint16_t static_cm)
 {
     const uint8_t f[] = {0xF4,0xF3,0xF2,0xF1, 0x0B,0x00, 0x02,0xAA, state,
-        (uint8_t)move_cm, (uint8_t)(move_cm >> 8), 50, (uint8_t)static_cm, (uint8_t)(static_cm >> 8), 40,
+        (uint8_t)move_cm, (uint8_t)(move_cm >> 8), 50, (uint8_t)static_cm, (uint8_t)(static_cm >> 8), 60,
         0x55,0x00, 0xF8,0xF7,0xF6,0xF5};
     for (unsigned i = 0; i < sizeof f; i++) app_radar_byte(&A, f[i], T);
 }
@@ -82,7 +82,7 @@ static void boot_paired(void)
 {
     fake_hal_reset();
     T = 1000;
-    fh.illum_raw = 400;                      /* → 100 lx with default scaling */
+    fh.illum_raw = 2543;                     /* (4095-2543)*660>>10 = 1000 lx, stock formula */
     app_init(&A, T);
     run_ms(RADAR_BOOT_DELAY_MS + 20);
     radar_ack(RADAR_CMD_ENTER_CONFIG, 0); radar_ack(RADAR_CMD_SET_PARAMS, 0);
@@ -137,7 +137,18 @@ static void test_report_waits_after_pairing(void)
     CHECK_EQ(find_dp(o, n, TUYA_CMD_DP_REPORT_ACT, DP_MAX_RANGE, &v, 0), 1); CHECK_EQ(v, DEFAULT_MAX_RANGE_CM);
     CHECK_EQ(find_dp(o, n, TUYA_CMD_DP_REPORT_ACT, DP_MOTION_SENS, &v, 0), 1);
     CHECK_EQ(v, DEFAULT_MOTION_SENS * SENS_REPORT_SCALE);
-    CHECK_EQ(find_dp(o, n, TUYA_CMD_DP_REPORT_ACT, DP_ILLUMINANCE, 0, 0), 1);
+    CHECK_EQ(find_dp(o, n, TUYA_CMD_DP_REPORT_ACT, DP_ILLUMINANCE, &v, 0), 1);
+    CHECK(v >= 0 && v <= (int32_t)ILLUM_LX_MAX);
+}
+
+static void test_illuminance_stock_formula(void)
+{
+    boot_paired();
+    CHECK_EQ(A.illum_lx, 1000);
+    fh.illum_raw = 4095; run_ms(20000);           /* dark: EMA settles to 0 */
+    CHECK(A.illum_lx <= 5);
+    fh.illum_raw = 0;    run_ms(20000);           /* bright: clamped */
+    CHECK_EQ(A.illum_lx, ILLUM_LX_MAX);
 }
 
 static void test_unpaired_is_silent(void)
@@ -157,8 +168,7 @@ static void test_unpaired_is_silent(void)
 static void test_steady_stream_is_quiet(void)
 {
     boot_paired();
-    radar_frame(0x02, 0, 180);
-    run_ms(100);
+    for (int i = 0; i < 20; i++) { radar_frame(0x02, 0, 180); run_ms(100); }   /* settle: edge + first fix */
     fake_clear_tx();
     /* 10 minutes of a person sitting still with ±10 cm distance jitter */
     for (int i = 0; i < 6000; i++) {
@@ -174,20 +184,24 @@ static void test_steady_stream_is_quiet(void)
 static void test_presence_edges_immediate(void)
 {
     boot_paired();
-    radar_frame(0x01, 250, 0);              /* someone walks in */
-    app_poll(&A, T);
-    outf_t o[8];
-    int n = tuya_out(o, 8);
+    outf_t o[16];
     int32_t v;
+    /* someone walks in: 10 Hz frames; nothing before 0.5 s */
+    for (int i = 0; i < 4; i++) { radar_frame(0x01, 250, 250); run_ms(100); }
+    CHECK_EQ(find_dp(o, tuya_out(o, 16), TUYA_CMD_DP_REPORT_ACT, DP_PRESENCE, &v, 0), 0);
+    for (int i = 0; i < 2; i++) { radar_frame(0x01, 250, 250); run_ms(100); }
+    int n = tuya_out(o, 16);
     CHECK_EQ(find_dp(o, n, TUYA_CMD_DP_REPORT_ACT, DP_PRESENCE, &v, 0), 1); CHECK_EQ(v, 1);
     CHECK_EQ(find_dp(o, n, TUYA_CMD_DP_REPORT_ACT, DP_STATE, &v, 0), 1);    CHECK_EQ(v, VIEW_STATE_MOVE);
+    /* distance follows within the next 5-sample window, not 5 s later */
+    fake_clear_tx();
+    for (int i = 0; i < 5; i++) { radar_frame(0x01, 250, 250); run_ms(100); }
+    n = tuya_out(o, 16);
     CHECK_EQ(find_dp(o, n, TUYA_CMD_DP_REPORT_ACT, DP_DISTANCE, &v, 0), 1); CHECK_EQ(v, 250);
 
     fake_clear_tx();
-    run_ms(1000);
-    radar_frame(0x00, 0, 0);                /* radar's own no-one timer expired */
-    app_poll(&A, T);
-    n = tuya_out(o, 8);
+    for (int i = 0; i < 6; i++) { radar_frame(0x00, 0, 0); run_ms(100); }   /* gone ≥ 0.5 s */
+    n = tuya_out(o, 16);
     CHECK_EQ(find_dp(o, n, TUYA_CMD_DP_REPORT_ACT, DP_PRESENCE, &v, 0), 1); CHECK_EQ(v, 0);
     CHECK_EQ(find_dp(o, n, TUYA_CMD_DP_REPORT_ACT, DP_DISTANCE, &v, 0), 1); CHECK_EQ(v, 0);
 }
@@ -296,6 +310,7 @@ static void test_assume_paired_after_mcu_reset(void)
 void test_app(void)
 {
     RUN(test_handshake);
+    RUN(test_illuminance_stock_formula);
     RUN(test_report_waits_after_pairing);
     RUN(test_unpaired_is_silent);
     RUN(test_steady_stream_is_quiet);
