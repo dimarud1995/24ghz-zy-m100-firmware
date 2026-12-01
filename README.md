@@ -203,6 +203,17 @@ tools/probe/           pyOCD flasher helper (backup-before-flash enforced)
 backup/                your local stock dumps (gitignored)
 ```
 
+## Related projects
+
+[Andrik45719/ZY-M100](https://github.com/Andrik45719/ZY-M100) solves the same problem differently:
+
+| | Andrik45719/ZY-M100 | This project |
+|---|---|---|
+| Approach | Binary-patched stock firmware images | Open-source rewrite (MIT), built from source |
+| Distance | Reporting disabled | Kept, sent on meaningful change |
+| Tuning | Fixed in the image | All thresholds in `config.h` |
+| Variants | Several ZY-M100 models | `_TZE204_ijxvkhd0` (ZY-M100-24G) only |
+
 ## Disclaimer
 
 - **Use at your own risk.** Opening and reflashing the device voids any warranty and can brick it.
