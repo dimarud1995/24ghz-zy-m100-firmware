@@ -1,4 +1,4 @@
-/* Stock UI behaviour, from the dump (backup/stock_flash_*.bin):
+/* Stock UI behaviour, reimplemented from a stock flash dump (addresses below are in that image):
  *  - status LED PA0, active high. Blink = on, then toggle every 250 ms (0x080028C0);
  *    n blinks = 2n-1 toggles, 0xFF = forever. Boot: one 250 ms flash (0x08002B78).
  *    Stop = LED off (0x08002910). Pairing blink stops after 180 s (0x080016AC).

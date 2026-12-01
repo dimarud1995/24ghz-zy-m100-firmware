@@ -1,4 +1,4 @@
-# Entry points. Details: README §7.
+# Entry points. Details: README "Build and flash".
 PROBE := tools/probe/probe.sh
 
 .PHONY: all test fw clean probe-setup probe-list probe-info backup flash restore reset

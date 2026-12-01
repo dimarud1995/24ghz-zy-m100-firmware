@@ -1,4 +1,4 @@
-/* Proactive-report policy (README §4.5). Pure logic: decides which sensor DPs are due. */
+/* Proactive-report policy (README "Report policy"). Pure logic: decides which sensor DPs are due. */
 #ifndef FILTER_H
 #define FILTER_H
 

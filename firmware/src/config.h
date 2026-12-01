@@ -1,16 +1,16 @@
-/* All tunables in one place (README §4.5). Items tagged Ux are placeholders until phase 1/2
- * answers that unknown (README §5). */
+/* All tunables in one place (README "Report policy"). Ux tags refer to the reverse-engineering
+ * notes in README ("Findings"). */
 #ifndef CONFIG_H
 #define CONFIG_H
 
 /* ---------------- Identity (U1) ---------------- */
-/* Reply to Tuya cmd 0x01. Copied from the stock dump (backup/stock_flash_20261129-194737.bin). */
+/* Reply to Tuya cmd 0x01. Same as the stock firmware (read from a stock flash dump). */
 #define TUYA_PRODUCT_INFO_JSON      "{\"p\":\"ijxvkhd0\",\"v\":\"1.1.24\"}"
 /* Reply to Tuya cmd 0x0B: (major<<6)|((minor&3)<<4)|(patch&0xF) of 1.1.24 = 0x58, as stock. */
 #define TUYA_MCU_VERSION_BYTE       0x58
 #define TUYA_PROTO_VERSION          0x02
 
-/* ---------------- Datapoint ids (stock Z2M converter, README §3.3) ---------------- */
+/* ---------------- Datapoint ids (stock Z2M converter, README "Datapoints") ---------------- */
 #define DP_ILLUM_THR_MAX            102
 #define DP_ILLUM_THR_MIN            103
 #define DP_ILLUMINANCE              104
@@ -49,7 +49,7 @@
 /* Z2M `divideBy10FromOnly`: HA writes 1..10 raw, reads device value / 10 → device reports ×10. */
 #define SENS_REPORT_SCALE           10
 
-/* ---------------- Report filter (README §4.5) ---------------- */
+/* ---------------- Report filter (README "Report policy") ---------------- */
 #define FILTER_DISTANCE_MIN_DELTA_CM    30
 #define FILTER_DISTANCE_MIN_INTERVAL_MS 5000u
 #define FILTER_ILLUM_MIN_DELTA_LX       5u

@@ -1,7 +1,10 @@
-# Stock dumps ARE tracked (repo is private; never make it public: Tuya proprietary code).
-# Only scratch/failed reads stay out.
-backup/.verify_*
-backup/*.suspect
+# Stock flash dumps contain the vendor's proprietary firmware: keep them local, never commit.
+backup/*
+!backup/.gitkeep
+# Third-party datasheets: link to them, don't redistribute.
+docs/*.pdf
+captures/*
+!captures/.gitkeep
 .DS_Store
 build/
 *.o

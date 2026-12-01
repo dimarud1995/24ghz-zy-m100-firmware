@@ -1,5 +1,5 @@
 /* Board wiring of ZY-M100-V1.4-24G around U3 (GD32E230F8P6, TSSOP20).
- * U5/U6 taken from the stock firmware dump; continuity test (phase 2) double-checks.
+ * Pin map (U5/U6) taken from the stock firmware dump and checked on the device.
  * TSSOP20 pins: 6 PA0 · 7 PA1 · 8 PA2 · 9 PA3 · 10 PA4 · 11 PA5 · 12 PA6 · 13 PA7 · 14 PB1 ·
  *               17 PA9 · 18 PA10 · 19 PA13 SWDIO · 20 PA14 SWCLK */
 #ifndef BOARD_H

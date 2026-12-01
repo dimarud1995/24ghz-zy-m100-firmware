@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # GD32E230F8 (U3) programmer helper: RP2040 debugprobe + pyOCD.
 #
-# Wiring (README §7): probe GND→H2, GP2 SWCLK→H4, GP3 SWDIO→H3. H1 (3.3 V) unconnected,
+# Wiring (README "Hardware"): probe GND→H2, GP2 SWCLK→H4, GP3 SWDIO→H3. H1 (3.3 V) unconnected,
 # board powered from its own USB-C.
 #
 # Runs on macOS bash 3.2 (no ${x,,}, guarded empty arrays).
@@ -104,7 +104,7 @@ latest_backup() { ls -1t "$BACKUP_DIR"/stock_flash_*.bin 2>/dev/null | head -1 |
 
 require_backup() {
   local b; b="$(latest_backup)"
-  [[ -n "$b" ]] || die "no backup/stock_flash_*.bin found; run '$0 backup' first (CLAUDE.md hard rule)"
+  [[ -n "$b" ]] || die "no backup/stock_flash_*.bin found; run '$0 backup' first (never flash without a backup)"
   [[ -f "$b.sha256" && "$(sha "$b")" == "$(cat "$b.sha256")" ]] || die "backup $b has no matching .sha256; re-run backup"
   echo "backup present: $b"
 }

@@ -1,4 +1,4 @@
-/* X-RA2413MT radar UART protocol (README §3.1, docs/X-RA2413MT_Rev2.0_datasheet_CN.pdf §12). */
+/* X-RA2413MT radar UART protocol (README "Radar protocol"; XinMiaoLink X-RA2413MT datasheet Rev 2.0 §12). */
 #ifndef RADAR_H
 #define RADAR_H
 

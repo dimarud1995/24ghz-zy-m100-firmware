@@ -1,4 +1,4 @@
-/* Tuya Zigbee module <-> MCU serial protocol (README §3.2).
+/* Tuya Zigbee module <-> MCU serial protocol (README "Tuya serial protocol").
  * Frame: 55 AA | ver | seq(2 BE) | cmd | len(2 BE) | data | checksum(sum mod 256). */
 #ifndef TUYA_H
 #define TUYA_H
