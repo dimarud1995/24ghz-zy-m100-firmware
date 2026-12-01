@@ -205,7 +205,10 @@ backup/                your local stock dumps (gitignored)
 
 ## Related projects
 
-[Andrik45719/ZY-M100](https://github.com/Andrik45719/ZY-M100) solves the same problem differently:
+[Andrik45719/ZY-M100](https://github.com/Andrik45719/ZY-M100) solves the same problem differently.
+The two projects are **independent**: this firmware shares no code, binaries or patches with it, and
+was written from the radar and Tuya protocol documentation and analysis of the author's own device.
+It is listed here only so you can pick the approach that suits you.
 
 | | Andrik45719/ZY-M100 | This project |
 |---|---|---|
